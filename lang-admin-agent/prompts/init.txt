@@ -1,0 +1,5 @@
+/language-admin
+目标：编排
+REQ_DIR: demo
+输入：./references/需求文档参考1.csv
+边界：仅 dry-run

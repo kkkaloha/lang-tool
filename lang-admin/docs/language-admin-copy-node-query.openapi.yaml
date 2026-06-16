@@ -1,0 +1,257 @@
+openapi: 3.0.3
+info:
+  title: Language Admin Copy Node Query API
+  version: 0.1.0
+  description: |
+    Spring Boot Java 后端对前端暴露的文案节点查询接口文档。
+
+    当前阶段只包含 CSV 提取接口：
+    - 前端上传原始 CSV
+    - Java 后端接收请求并转发给 Python Agent
+    - Python Agent 使用 LLM 将非标准 CSV 提取成标准宽表结果
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local Java backend
+tags:
+  - name: LanguageAdminCsvExtractions
+    description: CSV 提取任务
+paths:
+  /api/language-admin/csv-extractions:
+    post:
+      tags:
+        - LanguageAdminCsvExtractions
+      summary: 创建 CSV 提取任务
+      description: |
+        接收原始 CSV 文件名与文本内容，返回标准化后的 Language Admin 宽表提取结果。
+      operationId: createCsvExtraction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CsvExtractionRequest'
+            examples:
+              basic:
+                summary: 基础请求
+                value:
+                  fileName: example.csv
+                  csvText: |
+                    文案ID,中文,英文
+                    ,你好,Hello
+      responses:
+        '200':
+          description: 提取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsvExtractionResponse'
+              examples:
+                success:
+                  summary: 成功响应
+                  value:
+                    fileName: example.csv
+                    fileSummary: 已提取 1 行标准宽表数据
+                    mappings:
+                      - sourceColumn: 中文
+                        targetField: zh-CN
+                        reason: 根据列名语义识别为简体中文
+                      - sourceColumn: 英文
+                        targetField: en-US
+                        reason: 根据列名语义识别为英文
+                    warnings: []
+                    rows:
+                      - id: ""
+                        key: ""
+                        zh-CN: 你好
+                        en-US: Hello
+                        zh-TW: ""
+                        de-DE: ""
+                        ja-JP: ""
+                        ko-KR: ""
+                        fr-FR: ""
+                        es-ES: ""
+                        it-IT: ""
+                    lookupItems:
+                      - rowNumber: 1
+                        reason: 缺少 key 或 id，需进入 reverse_lookup-be / RAG
+                        payload:
+                          id: ""
+                          key: ""
+                          zh-CN: 你好
+                          en-US: Hello
+                          zh-TW: ""
+                          de-DE: ""
+                          ja-JP: ""
+                          ko-KR: ""
+                          fr-FR: ""
+                          es-ES: ""
+                          it-IT: ""
+        '400':
+          description: 请求参数非法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidFile:
+                  value:
+                    error: 仅支持 .csv 文件
+                emptyBody:
+                  value:
+                    error: CSV 内容不能为空
+        '500':
+          description: Java 后端内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: 调用 Python Agent 失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    CsvExtractionRequest:
+      type: object
+      required:
+        - fileName
+        - csvText
+      properties:
+        fileName:
+          type: string
+          description: 上传的 CSV 文件名，必须以 `.csv` 结尾
+          example: example.csv
+        csvText:
+          type: string
+          description: 原始 CSV 文本内容
+          example: "文案ID,中文,英文\n,你好,Hello"
+    CsvExtractionResponse:
+      type: object
+      required:
+        - fileName
+        - fileSummary
+        - mappings
+        - warnings
+        - rows
+        - lookupItems
+      properties:
+        fileName:
+          type: string
+        fileSummary:
+          type: string
+        mappings:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldMappingSummary'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExtractionWarning'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/LanguageTemplateRow'
+        lookupItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/LookupCandidateStatus'
+    FieldMappingSummary:
+      type: object
+      required:
+        - sourceColumn
+        - targetField
+        - reason
+      properties:
+        sourceColumn:
+          type: string
+        targetField:
+          type: string
+          enum:
+            - id
+            - key
+            - zh-CN
+            - en-US
+            - zh-TW
+            - de-DE
+            - ja-JP
+            - ko-KR
+            - fr-FR
+            - es-ES
+            - it-IT
+            - ignored
+        reason:
+          type: string
+    ExtractionWarning:
+      type: object
+      required:
+        - level
+        - message
+      properties:
+        level:
+          type: string
+          enum:
+            - info
+            - warning
+            - error
+        message:
+          type: string
+    LookupCandidateStatus:
+      type: object
+      required:
+        - rowNumber
+        - reason
+        - payload
+      properties:
+        rowNumber:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+        payload:
+          $ref: '#/components/schemas/LanguageTemplateRow'
+    LanguageTemplateRow:
+      type: object
+      required:
+        - id
+        - key
+        - zh-CN
+        - en-US
+        - zh-TW
+        - de-DE
+        - ja-JP
+        - ko-KR
+        - fr-FR
+        - es-ES
+        - it-IT
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        zh-CN:
+          type: string
+        en-US:
+          type: string
+        zh-TW:
+          type: string
+        de-DE:
+          type: string
+        ja-JP:
+          type: string
+        ko-KR:
+          type: string
+        fr-FR:
+          type: string
+        es-ES:
+          type: string
+        it-IT:
+          type: string
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string

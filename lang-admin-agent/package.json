@@ -1,0 +1,26 @@
+{
+  "name": "lang-admin-agent",
+  "version": "1.0.0",
+  "description": "Language Admin 文案平台 Agent：提取、反查、查询与 CSV 批量更新",
+  "private": true,
+  "bin": {
+    "lang-admin-agent": "./bin/run.mjs"
+  },
+  "scripts": {
+    "agent": "node bin/run.mjs",
+    "llm-extract": "python3 services/llm-extract/cli.py",
+    "llm-extract:server": "python3 services/llm-extract/server.py",
+    "dump-tree": "node scripts/lang-admin-dump-language-tree.js",
+    "update-csv": "node scripts/lang-update-from-csv.js",
+    "parse-req": "node scripts/parse-requirement-docs-to-template.js",
+    "query-children": "node scripts/lang-admin-query-children.js",
+    "get-entries": "node scripts/lang-admin-get-entries.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@cursor/sdk": "^1.0.0",
+    "node-fetch": "^3.3.2"
+  }
+}

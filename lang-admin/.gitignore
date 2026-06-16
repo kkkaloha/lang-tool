@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build
+target/
+dist/
+out/
+*.class
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+__MACOSX/
+._*
+
+# Secrets & local config
+.env
+.envrc
+*.local
+
+# Token / credentials
+**/LANG_USER_TOKEN*
+
+# Large generated data
+docs/language_tree_full.csv
+agent-python/output/
+public/locales/language-admin/**/language_tree_full.csv
+
+# Temp extraction
+_downloads/
+_extracted/
+
+# Test artifacts
+*.xlsx
+~$*
